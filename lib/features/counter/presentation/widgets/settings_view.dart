@@ -106,7 +106,7 @@ class SettingsView extends ConsumerWidget {
       trailing: Switch(
         value: value,
         onChanged: onChanged,
-        activeColor: Colors.deepPurpleAccent,
+        activeTrackColor: Colors.deepPurpleAccent,
       ),
     );
   }

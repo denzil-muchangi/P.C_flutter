@@ -1,15 +1,57 @@
+import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../domain/entities/counter.dart';
 
 class CounterRepository {
-  static const _key = 'counter_value';
+  static const _countersKey = 'counters_list';
+  static const _historyKey = 'counters_history';
+  static const _oldSingleKey = 'counter_value';
 
-  Future<int> getCounter() async {
+  Future<List<Counter>> getCounters() async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getInt(_key) ?? 0;
+    
+    // Migration logic
+    final oldVal = prefs.getInt(_oldSingleKey);
+    if (oldVal != null) {
+      final initialCounter = Counter(
+        id: 'initial',
+        name: 'Main Counter',
+        value: oldVal.toDouble(),
+        colorHex: 0xFF9C27B0, // Deep Purple
+        createdAt: DateTime.now(),
+      );
+      await saveCounters([initialCounter]);
+      await prefs.remove(_oldSingleKey);
+      return [initialCounter];
+    }
+
+    final data = prefs.getString(_countersKey);
+    if (data == null) return [];
+    
+    final List decoded = json.decode(data);
+    return decoded.map((e) => Counter.fromMap(e)).toList();
   }
 
-  Future<void> saveCounter(int value) async {
+  Future<void> saveCounters(List<Counter> counters) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt(_key, value);
+    final data = json.encode(counters.map((e) => e.toMap()).toList());
+    await prefs.setString(_countersKey, data);
+  }
+
+  Future<List<CounterLog>> getHistory() async {
+    final prefs = await SharedPreferences.getInstance();
+    final data = prefs.getString(_historyKey);
+    if (data == null) return [];
+    
+    final List decoded = json.decode(data);
+    return decoded.map((e) => CounterLog.fromMap(e)).toList();
+  }
+
+  Future<void> saveHistory(List<CounterLog> logs) async {
+    final prefs = await SharedPreferences.getInstance();
+    // Keep only last 100 entries to stay lightweight
+    final subset = logs.length > 100 ? logs.sublist(logs.length - 100) : logs;
+    final data = json.encode(subset.map((e) => e.toMap()).toList());
+    await prefs.setString(_historyKey, data);
   }
 }

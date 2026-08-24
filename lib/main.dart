@@ -1,122 +1,378 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_animate/flutter_animate.dart';
+import 'package:persistent_counter/core/theme/app_theme.dart';
+import 'package:persistent_counter/core/widgets/adaptive_scaffold.dart';
+import 'package:persistent_counter/features/counter/presentation/providers/counter_provider.dart';
+import 'package:persistent_counter/features/counter/presentation/providers/settings_provider.dart';
+import 'package:persistent_counter/features/counter/presentation/widgets/glass_panel.dart';
+import 'package:persistent_counter/features/counter/presentation/widgets/history_view.dart';
+import 'package:persistent_counter/features/counter/presentation/widgets/math_orbiter.dart';
+import 'package:persistent_counter/features/counter/presentation/widgets/settings_view.dart';
+import 'package:persistent_counter/features/counter/presentation/widgets/number_pad_dialog.dart';
+import 'package:persistent_counter/features/splash/presentation/splash_screen.dart';
 
 void main() {
-  runApp(const MyApp());
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(
+    const ProviderScope(
+      child: PersistentCounterApp(),
+    ),
+  );
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class PersistentCounterApp extends StatelessWidget {
+  const PersistentCounterApp({super.key});
 
-  // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Flutter Demo',
-      theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
-      ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
+      debugShowCheckedModeBanner: false,
+      title: 'Spatial Counter 2026',
+      theme: AppTheme.darkTheme,
+      home: const SplashScreen(),
     );
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
-
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
+class CounterAppContainer extends StatefulWidget {
+  const CounterAppContainer({super.key});
 
   @override
-  State<MyHomePage> createState() => _MyHomePageState();
+  State<CounterAppContainer> createState() => _CounterAppContainerState();
 }
 
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
+class _CounterAppContainerState extends State<CounterAppContainer> {
+  int _selectedIndex = 0;
 
-  void _incrementCounter() {
-    setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
-    });
+  @override
+  Widget build(BuildContext context) {
+    return AdaptiveScaffold(
+      selectedIndex: _selectedIndex,
+      onSelectedIndexChange: (index) => setState(() => _selectedIndex = index),
+      destinations: const [
+        NavigationDestination(
+          icon: Icon(Icons.timer_outlined),
+          selectedIcon: Icon(Icons.timer),
+          label: 'Counters',
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.history_outlined),
+          selectedIcon: Icon(Icons.history),
+          label: 'History',
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.settings_outlined),
+          selectedIcon: Icon(Icons.settings),
+          label: 'Settings',
+        ),
+      ],
+      body: Stack(
+        children: [
+          const _SpatialBackground(),
+          IndexedStack(
+            index: _selectedIndex,
+            children: const [
+              CounterScreen(),
+              HistoryView(),
+              SettingsView(),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class CounterScreen extends ConsumerStatefulWidget {
+  const CounterScreen({super.key});
+
+  @override
+  ConsumerState<CounterScreen> createState() => _CounterScreenState();
+}
+
+class _CounterScreenState extends ConsumerState<CounterScreen> {
+  final PageController _pageController = PageController();
+  int _currentPage = 0;
+
+  void _onGravitySwipe(DragEndDetails details) {
+    if (!ref.read(settingsProvider).gestureMathEnabled) return;
+    
+    final counters = ref.read(counterProvider).value ?? [];
+    if (counters.isEmpty || _currentPage >= counters.length) return;
+    
+    final id = counters[_currentPage].id;
+    final velocity = details.primaryVelocity ?? 0;
+
+    if (velocity < -100) { // Swipe Up
+      ref.read(counterProvider.notifier).performOperation(id, MathOperator.multiply, 2.0);
+    } else if (velocity > 100) { // Swipe Down
+      ref.read(counterProvider.notifier).performOperation(id, MathOperator.divide, 2.0);
+    }
+  }
+
+  void _showNumberPad(BuildContext context, String id, double currentValue) {
+    showDialog(
+      context: context,
+      builder: (context) => NumberPadDialog(
+        initialValue: currentValue,
+        onConfirm: (val) => ref.read(counterProvider.notifier).setValue(id, val),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
-    return Scaffold(
-      appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
-      ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
-        child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: .center,
+    final countersAsync = ref.watch(counterProvider);
+    final theme = Theme.of(context);
+
+    return countersAsync.when(
+      data: (counters) {
+        if (counters.isEmpty) {
+          return Center(
+            child: ElevatedButton.icon(
+              onPressed: () => _showAddCounterDialog(context, ref),
+              icon: const Icon(Icons.add),
+              label: const Text('CREATE FIRST'),
+            ),
+          );
+        }
+
+        final currentCounter = counters[_currentPage];
+
+        return Scaffold(
+          backgroundColor: Colors.transparent,
+          body: Stack(
+            children: [
+              PageView.builder(
+                controller: _pageController,
+                onPageChanged: (index) => setState(() => _currentPage = index),
+                itemCount: counters.length,
+                itemBuilder: (context, index) {
+                  final counter = counters[index];
+                  return Center(
+                    child: GestureDetector(
+                      onVerticalDragEnd: _onGravitySwipe,
+                      onTap: () => _showNumberPad(context, counter.id, counter.value),
+                      child: GlassPanel(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              counter.name.toUpperCase(),
+                              style: theme.textTheme.headlineSmall?.copyWith(
+                                letterSpacing: 4,
+                                color: Colors.white.withValues(alpha: 0.7),
+                              ),
+                            ),
+                            const SizedBox(height: 32),
+                            Text(
+                              counter.value % 1 == 0 
+                                  ? counter.value.toInt().toString() 
+                                  : counter.value.toStringAsFixed(2),
+                              style: theme.textTheme.displayLarge?.copyWith(
+                                fontSize: 100,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                                shadows: [
+                                  Shadow(
+                                    color: Color(counter.colorHex).withValues(alpha: 0.5),
+                                    blurRadius: 20,
+                                  ),
+                                ],
+                              ),
+                            ).animate(key: ValueKey('${counter.id}_${counter.value}'))
+                             .scale(duration: 400.ms, curve: Curves.elasticOut),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+              
+              // Vertical Step Slider
+              Positioned(
+                left: 16,
+                top: 100,
+                bottom: 100,
+                child: RotatedBox(
+                  quarterTurns: 3,
+                  child: Column(
+                    children: [
+                      const Text('STEP', style: TextStyle(color: Colors.white38, fontSize: 10, letterSpacing: 2)),
+                      Expanded(
+                        child: Slider(
+                          value: currentCounter.stepValue,
+                          min: 1.0,
+                          max: 100.0,
+                          divisions: 99,
+                          label: currentCounter.stepValue.toInt().toString(),
+                          activeColor: Color(currentCounter.colorHex),
+                          onChanged: (val) => ref.read(counterProvider.notifier).updateStepValue(currentCounter.id, val),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          floatingActionButton: Stack(
+            alignment: Alignment.bottomRight,
+            children: [
+              Positioned(
+                bottom: 80,
+                right: 0,
+                child: FloatingActionButton.small(
+                  heroTag: 'add_btn',
+                  onPressed: () => _showAddCounterDialog(context, ref),
+                  child: const Icon(Icons.add),
+                ),
+              ),
+              MathOrbiter(
+                onOpSelected: (op) {
+                  if (counters.isNotEmpty) {
+                    ref.read(counterProvider.notifier).performOperation(
+                      currentCounter.id,
+                      op,
+                      currentCounter.stepValue,
+                    );
+                  }
+                },
+              ),
+            ],
+          ),
+        );
+      },
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (err, stack) => Center(child: Text('Error: $err')),
+    );
+  }
+
+  void _showAddCounterDialog(BuildContext context, WidgetRef ref) {
+    final nameController = TextEditingController();
+    int selectedColor = 0xFF9C27B0;
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('New Counter'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('You have pushed the button this many times:'),
-            Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
+            TextField(
+              controller: nameController,
+              decoration: const InputDecoration(labelText: 'Name'),
+            ),
+            const SizedBox(height: 20),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                _ColorOption(color: 0xFF9C27B0, onSelect: (c) => selectedColor = c),
+                _ColorOption(color: 0xFF2196F3, onSelect: (c) => selectedColor = c),
+                _ColorOption(color: 0xFF4CAF50, onSelect: (c) => selectedColor = c),
+                _ColorOption(color: 0xFFFF9800, onSelect: (c) => selectedColor = c),
+              ],
             ),
           ],
         ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () {
+              if (nameController.text.isNotEmpty) {
+                ref.read(counterProvider.notifier).addCounter(nameController.text, selectedColor);
+                Navigator.pop(context);
+              }
+            },
+            child: const Text('Create'),
+          ),
+        ],
       ),
     );
+  }
+}
+
+class _ColorOption extends StatelessWidget {
+  const _ColorOption({required this.color, required this.onSelect});
+  final int color;
+  final ValueChanged<int> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () => onSelect(color),
+      child: Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(
+          color: Color(color),
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white, width: 2),
+        ),
+      ),
+    );
+  }
+}
+
+class _SpatialBackground extends ConsumerWidget {
+  const _SpatialBackground();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(settingsProvider);
+    
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: RadialGradient(
+          center: Alignment.center,
+          radius: 1.5,
+          colors: [
+            Color(0xFF1A1A2E),
+            Colors.black,
+          ],
+        ),
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            top: -100,
+            left: -100,
+            child: _BlurryOrb(
+              color: Colors.deepPurple.withValues(alpha: settings.auraIntensity), 
+              size: 400
+            ),
+          ),
+          Positioned(
+            bottom: -150,
+            right: -50,
+            child: _BlurryOrb(
+              color: Colors.blue.withValues(alpha: settings.auraIntensity * 0.6), 
+              size: 500
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BlurryOrb extends StatelessWidget {
+  const _BlurryOrb({required this.color, required this.size});
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: color,
+      ),
+    ).animate(onPlay: (controller) => controller.repeat(reverse: true))
+     .move(duration: 10.seconds, begin: const Offset(-20, -20), end: const Offset(20, 20));
   }
 }

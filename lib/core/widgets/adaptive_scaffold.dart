@@ -23,19 +23,20 @@ class AdaptiveScaffold extends StatelessWidget {
             body: Row(
               children: [
                 NavigationRail(
+                  backgroundColor: Colors.black,
                   extended: constraints.maxWidth > 900,
                   selectedIndex: selectedIndex,
                   onDestinationSelected: onSelectedIndexChange,
-                  labelType: constraints.maxWidth > 900 
-                      ? NavigationRailLabelType.none 
-                      : NavigationRailLabelType.all,
+                  leading: const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 24),
+                    child: Icon(Icons.blur_on, color: Colors.deepPurple, size: 40),
+                  ),
                   destinations: destinations.map((d) => NavigationRailDestination(
                     icon: d.icon,
                     selectedIcon: d.selectedIcon,
                     label: Text(d.label),
                   )).toList(),
                 ),
-                const VerticalDivider(thickness: 1, width: 1),
                 Expanded(child: body),
               ],
             ),
@@ -45,8 +46,9 @@ class AdaptiveScaffold extends StatelessWidget {
         return Scaffold(
           body: body,
           bottomNavigationBar: NavigationBar(
+            backgroundColor: Colors.black,
             selectedIndex: selectedIndex,
-            onSelectionChanged: onSelectedIndexChange,
+            onDestinationSelected: onSelectedIndexChange,
             destinations: destinations,
           ),
         );

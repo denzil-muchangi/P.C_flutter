@@ -5,13 +5,15 @@ class AppTheme {
   static ThemeData get darkTheme {
     return ThemeData(
       useMaterial3: true,
-      colorScheme: .fromSeed(
-        seedColor: .deepPurple,
-        brightness: .dark,
-        surface: .black,
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: Colors.deepPurple,
+        brightness: Brightness.dark,
+        surface: Colors.black,
       ),
-      textTheme: GoogleFonts.plusJakartaSansTextTheme(.dark()),
-      scaffoldBackgroundColor: .black,
+      textTheme: GoogleFonts.plusJakartaSansTextTheme(
+        ThemeData(brightness: Brightness.dark).textTheme,
+      ),
+      scaffoldBackgroundColor: Colors.black,
     );
   }
 
