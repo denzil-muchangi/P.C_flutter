@@ -51,9 +51,10 @@ class _NumberPadDialogState extends State<NumberPadDialog> {
       backgroundColor: Colors.transparent,
       child: GlassPanel(
         padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
               width: double.infinity,
@@ -112,6 +113,7 @@ class _NumberPadDialogState extends State<NumberPadDialog> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

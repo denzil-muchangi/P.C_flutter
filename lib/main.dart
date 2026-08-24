@@ -158,28 +158,34 @@ class _CounterScreenState extends ConsumerState<CounterScreen> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(
-                              counter.name.toUpperCase(),
-                              style: theme.textTheme.headlineSmall?.copyWith(
-                                letterSpacing: 4,
-                                color: Colors.white.withValues(alpha: 0.7),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                counter.name.toUpperCase(),
+                                style: theme.textTheme.headlineSmall?.copyWith(
+                                  letterSpacing: 4,
+                                  color: Colors.white.withValues(alpha: 0.7),
+                                ),
                               ),
                             ),
                             const SizedBox(height: 32),
-                            Text(
-                              counter.value % 1 == 0 
-                                  ? counter.value.toInt().toString() 
-                                  : counter.value.toStringAsFixed(2),
-                              style: theme.textTheme.displayLarge?.copyWith(
-                                fontSize: 100,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                                shadows: [
-                                  Shadow(
-                                    color: Color(counter.colorHex).withValues(alpha: 0.5),
-                                    blurRadius: 20,
-                                  ),
-                                ],
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                counter.value % 1 == 0 
+                                    ? counter.value.toInt().toString() 
+                                    : counter.value.toStringAsFixed(2),
+                                style: theme.textTheme.displayLarge?.copyWith(
+                                  fontSize: 100,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                  shadows: [
+                                    Shadow(
+                                      color: Color(counter.colorHex).withValues(alpha: 0.5),
+                                      blurRadius: 20,
+                                    ),
+                                  ],
+                                ),
                               ),
                             ).animate(key: ValueKey('${counter.id}_${counter.value}'))
                              .scale(duration: 400.ms, curve: Curves.elasticOut),
@@ -193,15 +199,26 @@ class _CounterScreenState extends ConsumerState<CounterScreen> {
               
               // Vertical Step Slider
               Positioned(
-                left: 16,
+                left: 0,
                 top: 100,
                 bottom: 100,
-                child: RotatedBox(
-                  quarterTurns: 3,
-                  child: Column(
-                    children: [
-                      const Text('STEP', style: TextStyle(color: Colors.white38, fontSize: 10, letterSpacing: 2)),
-                      Expanded(
+                width: 60,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Text(
+                      'STEP', 
+                      style: TextStyle(
+                        color: Colors.white38, 
+                        fontSize: 10, 
+                        letterSpacing: 2,
+                        fontWeight: FontWeight.bold,
+                      )
+                    ),
+                    const SizedBox(height: 16),
+                    Expanded(
+                      child: RotatedBox(
+                        quarterTurns: 3,
                         child: Slider(
                           value: currentCounter.stepValue,
                           min: 1.0,
@@ -212,8 +229,8 @@ class _CounterScreenState extends ConsumerState<CounterScreen> {
                           onChanged: (val) => ref.read(counterProvider.notifier).updateStepValue(currentCounter.id, val),
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ],
