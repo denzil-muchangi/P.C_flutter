@@ -10,6 +10,8 @@ import 'package:persistent_counter/features/counter/presentation/widgets/history
 import 'package:persistent_counter/features/counter/presentation/widgets/math_orbiter.dart';
 import 'package:persistent_counter/features/counter/presentation/widgets/settings_view.dart';
 import 'package:persistent_counter/features/counter/presentation/widgets/number_pad_dialog.dart';
+import 'package:persistent_counter/features/counter/presentation/widgets/step_hologram.dart';
+import 'package:persistent_counter/features/counter/presentation/widgets/innovative_counter_value.dart';
 import 'package:persistent_counter/features/splash/presentation/splash_screen.dart';
 
 void main() {
@@ -171,24 +173,11 @@ class _CounterScreenState extends ConsumerState<CounterScreen> {
                             const SizedBox(height: 32),
                             FittedBox(
                               fit: BoxFit.scaleDown,
-                              child: Text(
-                                counter.value % 1 == 0 
-                                    ? counter.value.toInt().toString() 
-                                    : counter.value.toStringAsFixed(2),
-                                style: theme.textTheme.displayLarge?.copyWith(
-                                  fontSize: 100,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white,
-                                  shadows: [
-                                    Shadow(
-                                      color: Color(counter.colorHex).withValues(alpha: 0.5),
-                                      blurRadius: 20,
-                                    ),
-                                  ],
-                                ),
+                              child: InnovativeCounterValue(
+                                value: counter.value,
+                                color: Color(counter.colorHex),
                               ),
-                            ).animate(key: ValueKey('${counter.id}_${counter.value}'))
-                             .scale(duration: 400.ms, curve: Curves.elasticOut),
+                            ),
                           ],
                         ),
                       ),
@@ -197,40 +186,17 @@ class _CounterScreenState extends ConsumerState<CounterScreen> {
                 },
               ),
               
-              // Vertical Step Slider
+              // Holographic Step Tuner
               Positioned(
-                left: 0,
-                top: 100,
-                bottom: 100,
-                width: 60,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Text(
-                      'STEP', 
-                      style: TextStyle(
-                        color: Colors.white38, 
-                        fontSize: 10, 
-                        letterSpacing: 2,
-                        fontWeight: FontWeight.bold,
-                      )
-                    ),
-                    const SizedBox(height: 16),
-                    Expanded(
-                      child: RotatedBox(
-                        quarterTurns: 3,
-                        child: Slider(
-                          value: currentCounter.stepValue,
-                          min: 1.0,
-                          max: 100.0,
-                          divisions: 99,
-                          label: currentCounter.stepValue.toInt().toString(),
-                          activeColor: Color(currentCounter.colorHex),
-                          onChanged: (val) => ref.read(counterProvider.notifier).updateStepValue(currentCounter.id, val),
-                        ),
-                      ),
-                    ),
-                  ],
+                left: -20,
+                top: 0,
+                bottom: 0,
+                child: Center(
+                  child: StepHologram(
+                    value: currentCounter.stepValue,
+                    color: Color(currentCounter.colorHex),
+                    onChanged: (val) => ref.read(counterProvider.notifier).updateStepValue(currentCounter.id, val),
+                  ),
                 ),
               ),
             ],
