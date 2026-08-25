@@ -3,8 +3,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../providers/counter_provider.dart';
 
+/// A radial menu widget for selecting math operations.
+/// 
+/// The [MathOrbiter] expands into a ring of four buttons representing:
+/// Addition, Subtraction, Multiplication, and Division.
+/// It uses a "Math Orbiter" animation style where items orbit the central button.
 class MathOrbiter extends StatefulWidget {
   const MathOrbiter({super.key, required this.onOpSelected});
+  
+  /// Callback triggered when a math operator is selected from the ring.
   final Function(MathOperator) onOpSelected;
 
   @override
@@ -24,6 +31,7 @@ class _MathOrbiterState extends State<MathOrbiter> with SingleTickerProviderStat
     );
   }
 
+  /// Toggles the menu state between open and closed with animation.
   void _toggle() {
     setState(() => _isOpen = !_isOpen);
     if (_isOpen) {
@@ -41,13 +49,13 @@ class _MathOrbiterState extends State<MathOrbiter> with SingleTickerProviderStat
       child: Stack(
         alignment: Alignment.center,
         children: [
-          // Ring Menu Items
+          // Ring Menu Items: Orbiting operators
           _buildItem(MathOperator.add, Icons.add, 0),
           _buildItem(MathOperator.subtract, Icons.remove, 1),
           _buildItem(MathOperator.multiply, Icons.close, 2),
           _buildItem(MathOperator.divide, Icons.percent, 3),
 
-          // Central Button
+          // Central Toggle Button
           GestureDetector(
             onTap: _toggle,
             child: AnimatedContainer(
@@ -77,6 +85,9 @@ class _MathOrbiterState extends State<MathOrbiter> with SingleTickerProviderStat
     );
   }
 
+  /// Builds an individual operator item in the ring menu.
+  /// 
+  /// Calculates the position based on the index and the animation controller's value.
   Widget _buildItem(MathOperator op, IconData icon, int index) {
     final double angle = (index * 90) * (math.pi / 180);
     const double distance = 70.0;

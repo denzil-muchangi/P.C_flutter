@@ -5,24 +5,34 @@ import '../../data/repositories/counter_repository.dart';
 import '../../domain/entities/counter.dart';
 import 'settings_provider.dart';
 
+/// Supported math operations for counter manipulation.
 enum MathOperator { add, subtract, multiply, divide }
 
+/// Provider for the [CounterRepository] to handle local data persistence.
 final counterRepositoryProvider = Provider((ref) => CounterRepository());
 
+/// Main provider for the list of counters, utilizing [AsyncNotifier] for state management.
+/// 
+/// It handles fetching, adding, updating, and deleting counters while ensuring 
+/// data is persisted to the repository.
 final counterProvider = AsyncNotifierProvider<CounterNotifier, List<Counter>>(() {
   return CounterNotifier();
 });
 
+/// Provider for the history logs of counter changes.
 final historyProvider = AsyncNotifierProvider<HistoryNotifier, List<CounterLog>>(() {
   return HistoryNotifier();
 });
 
+/// Notifier class that manages counter state and business logic.
 class CounterNotifier extends AsyncNotifier<List<Counter>> {
   @override
   Future<List<Counter>> build() async {
+    // Initial load from the repository
     return ref.read(counterRepositoryProvider).getCounters();
   }
 
+  /// Adds a new counter with a unique ID and specified name/color.
   Future<void> addCounter(String name, int colorHex) async {
     final newCounter = Counter(
       id: const Uuid().v4(),
@@ -36,6 +46,10 @@ class CounterNotifier extends AsyncNotifier<List<Counter>> {
     await ref.read(counterRepositoryProvider).saveCounters(newList);
   }
 
+  /// Performs a math operation on a specific counter.
+  /// 
+  /// Includes logic for snapping to integers if enabled in settings and 
+  /// triggers haptic feedback.
   Future<void> performOperation(String id, MathOperator op, double amount) async {
     final currentList = state.value ?? [];
     final index = currentList.indexWhere((c) => c.id == id);
@@ -68,6 +82,7 @@ class CounterNotifier extends AsyncNotifier<List<Counter>> {
     newList[index] = newCounter;
     state = AsyncData(newList);
 
+    // Persist and log history
     await ref.read(counterRepositoryProvider).saveCounters(newList);
     await ref.read(historyProvider.notifier).addLog(id, oldCounter.value, newValue);
 
@@ -76,6 +91,7 @@ class CounterNotifier extends AsyncNotifier<List<Counter>> {
     }
   }
 
+  /// Directly sets the value of a counter, used for manual number pad input.
   Future<void> setValue(String id, double value) async {
     final currentList = state.value ?? [];
     final index = currentList.indexWhere((c) => c.id == id);
@@ -96,6 +112,7 @@ class CounterNotifier extends AsyncNotifier<List<Counter>> {
     }
   }
 
+  /// Updates the step value used for incrementing/decrementing.
   Future<void> updateStepValue(String id, double step) async {
     final currentList = state.value ?? [];
     final index = currentList.indexWhere((c) => c.id == id);
@@ -108,12 +125,14 @@ class CounterNotifier extends AsyncNotifier<List<Counter>> {
     await ref.read(counterRepositoryProvider).saveCounters(newList);
   }
 
+  /// Shorthand for incrementing by the counter's current step value.
   Future<void> increment(String id) {
     final currentList = state.value ?? [];
     final counter = currentList.firstWhere((c) => c.id == id);
     return performOperation(id, MathOperator.add, counter.stepValue);
   }
 
+  /// Resets a counter's value to zero.
   Future<void> reset(String id) async {
     final currentList = state.value ?? [];
     final index = currentList.indexWhere((c) => c.id == id);
@@ -134,6 +153,7 @@ class CounterNotifier extends AsyncNotifier<List<Counter>> {
     }
   }
 
+  /// Deletes a counter from the list and storage.
   Future<void> deleteCounter(String id) async {
     final currentList = state.value ?? [];
     final newList = currentList.where((c) => c.id != id).toList();
@@ -142,12 +162,14 @@ class CounterNotifier extends AsyncNotifier<List<Counter>> {
   }
 }
 
+/// Notifier class for managing history logs.
 class HistoryNotifier extends AsyncNotifier<List<CounterLog>> {
   @override
   Future<List<CounterLog>> build() async {
     return ref.read(counterRepositoryProvider).getHistory();
   }
 
+  /// Adds a new log entry to the history.
   Future<void> addLog(String counterId, double oldValue, double newValue) async {
     final log = CounterLog(
       id: const Uuid().v4(),

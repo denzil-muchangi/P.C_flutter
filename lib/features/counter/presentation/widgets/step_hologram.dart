@@ -3,6 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
+/// A holographic vertical slider for tuning the counter's step value.
+/// 
+/// The [StepHologram] uses a futuristic energy beam aesthetic and supports 
+/// vertical drag gestures to change the step increment/decrement value.
+/// It features a pulse animation and scanning rings to reinforce the spatial theme.
 class StepHologram extends StatefulWidget {
   const StepHologram({
     super.key,
@@ -11,8 +16,11 @@ class StepHologram extends StatefulWidget {
     required this.onChanged,
   });
 
+  /// The current step value (1.0 to 100.0).
   final double value;
+  /// The accent color used for the holographic glow.
   final Color color;
+  /// Callback triggered when the value is updated via dragging.
   final ValueChanged<double> onChanged;
 
   @override
@@ -46,7 +54,7 @@ class _StepHologramState extends State<StepHologram> with SingleTickerProviderSt
 
   void _onVerticalDragUpdate(DragUpdateDetails details) {
     final dy = _dragStartY - details.localPosition.dy;
-    // Sensitivity: 5 pixels for 1 unit
+    // Sensitivity: 5 pixels for 1 unit of step change
     final delta = (dy / 5).roundToDouble();
     final newValue = (_startValue + delta).clamp(1.0, 100.0);
     if (newValue != widget.value) {
@@ -67,32 +75,36 @@ class _StepHologramState extends State<StepHologram> with SingleTickerProviderSt
         child: Stack(
           alignment: Alignment.center,
           children: [
-            // The Energy Beam
-            AnimatedBuilder(
-              animation: _pulseController,
-              builder: (context, child) {
-                return CustomPaint(
-                  size: const Size(60, 400),
-                  painter: _HologramPainter(
-                    value: widget.value,
-                    color: widget.color,
-                    pulse: _pulseController.value,
-                  ),
-                );
-              },
-            ),
-
-            // The Floating Display
-            Positioned(
-              // Map 1-100 to 300-100 Y coordinate
-              top: 300 - (widget.value * 2.5), 
-              child: _StepDisplay(
-                value: widget.value,
-                color: widget.color,
+            // The Energy Beam: Visual core of the hologram
+            RepaintBoundary(
+              child: AnimatedBuilder(
+                animation: _pulseController,
+                builder: (context, child) {
+                  return CustomPaint(
+                    size: const Size(60, 400),
+                    painter: _HologramPainter(
+                      value: widget.value,
+                      color: widget.color,
+                      pulse: _pulseController.value,
+                    ),
+                  );
+                },
               ),
             ),
 
-            // Instructional Text
+            // The Floating Display: Shows the current step value
+            Positioned(
+              // Maps value range 1-100 to vertical screen coordinates
+              top: 300 - (widget.value * 2.5), 
+              child: RepaintBoundary(
+                child: _StepDisplay(
+                  value: widget.value,
+                  color: widget.color,
+                ),
+              ),
+            ),
+
+            // Instructional Text for user guidance
             const Positioned(
               bottom: 20,
               child: Text(
@@ -112,6 +124,7 @@ class _StepHologramState extends State<StepHologram> with SingleTickerProviderSt
   }
 }
 
+/// Internal widget for the floating numeric display of the step value.
 class _StepDisplay extends StatelessWidget {
   const _StepDisplay({required this.value, required this.color});
   final double value;
@@ -171,7 +184,7 @@ class _StepDisplay extends StatelessWidget {
          .scale(duration: 200.ms, curve: Curves.easeOutBack)
          .shimmer(delay: 200.ms, duration: 1.seconds),
         
-        // Connector Line
+        // Connector Line linking display to the beam
         Container(
           width: 20,
           height: 2,
@@ -182,6 +195,7 @@ class _StepDisplay extends StatelessWidget {
   }
 }
 
+/// Custom painter that renders the holographic energy beam and scanning rings.
 class _HologramPainter extends CustomPainter {
   _HologramPainter({
     required this.value,
@@ -196,9 +210,8 @@ class _HologramPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final centerX = size.width / 2;
-    final centerY = size.height / 2;
 
-    // 1. Draw the Background Glow
+    // 1. Draw the Background Glow (faint aura along the beam)
     final bgGlow = Paint()
       ..shader = LinearGradient(
         begin: Alignment.topCenter,
@@ -211,13 +224,13 @@ class _HologramPainter extends CustomPainter {
       ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
     canvas.drawRect(Rect.fromLTWH(centerX - 15, 0, 30, size.height), bgGlow);
 
-    // 2. Draw the Core Beam
+    // 2. Draw the Core Beam (central energy line)
     final corePaint = Paint()
       ..color = color.withValues(alpha: 0.3 + (pulse * 0.2))
       ..strokeWidth = 2;
     canvas.drawLine(Offset(centerX, 50), Offset(centerX, size.height - 50), corePaint);
 
-    // 3. Draw Scanning Rings
+    // 3. Draw Scanning Rings (dynamic movement)
     final scanPaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1;
@@ -231,10 +244,10 @@ class _HologramPainter extends CustomPainter {
       );
     }
 
-    // 4. Draw Graduation Marks
+    // 4. Draw Graduation Marks (scale indicators)
     final markPaint = Paint()..strokeWidth = 1.5;
     for (int i = 0; i <= 100; i += 10) {
-      final y = 300 - (i * 2.5) + 38; // Align with display mapping
+      final y = 300 - (i * 2.5) + 38;
       markPaint.color = color.withValues(alpha: 0.2);
       
       canvas.drawLine(
@@ -244,7 +257,6 @@ class _HologramPainter extends CustomPainter {
       );
       
       if (i % 20 == 0) {
-        // Larger marks
         canvas.drawCircle(Offset(centerX, y), 3, markPaint..style = PaintingStyle.fill);
       }
     }

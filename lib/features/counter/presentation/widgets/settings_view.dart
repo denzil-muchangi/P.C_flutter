@@ -3,6 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/settings_provider.dart';
 import 'glass_panel.dart';
 
+/// A view for configuring the application's spatial and behavioral settings.
+/// 
+/// Allows users to tune:
+/// - Visuals: Aura intensity and glass blur depth.
+/// - Behavior: Tactile haptics, gravity gestures, and integer snapping.
+/// All settings are managed via [settingsProvider].
 class SettingsView extends ConsumerWidget {
   const SettingsView({super.key});
 
@@ -33,7 +39,7 @@ class SettingsView extends ConsumerWidget {
             ),
             _buildSlider(
               'Glass Blur',
-              settings.blurDepth / 40.0, // Normalize for slider
+              settings.blurDepth / 40.0, // Normalize for slider (0.0 to 1.0)
               (v) => ref.read(settingsProvider.notifier).updateBlur(v * 40.0),
             ),
           ],
@@ -68,6 +74,7 @@ class SettingsView extends ConsumerWidget {
     );
   }
 
+  /// Helper to build a labeled section with a [GlassPanel] background.
   Widget _buildSection(String title, List<Widget> children) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -84,6 +91,7 @@ class SettingsView extends ConsumerWidget {
     );
   }
 
+  /// Helper to build a labeled slider.
   Widget _buildSlider(String label, double value, ValueChanged<double> onChanged) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -98,6 +106,7 @@ class SettingsView extends ConsumerWidget {
     );
   }
 
+  /// Helper to build a labeled switch with a subtitle.
   Widget _buildSwitch(String label, String subtitle, bool value, ValueChanged<bool> onChanged) {
     return ListTile(
       contentPadding: EdgeInsets.zero,

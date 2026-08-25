@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:persistent_counter/features/counter/presentation/screens/counter_screen.dart';
 import '../../../main.dart';
 
 class SplashScreen extends StatefulWidget {
